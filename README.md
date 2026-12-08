@@ -7,30 +7,50 @@
 
 ---
 
-## 1. 最短使用方式
+## 1. 最短使用方式（自然语言 / 语音直接驱动）
 
-以下命令均以 `project-lab` 作为当前工作目录：
+日常在 `project-lab` 工作区中**无需手动输入命令行**，直接用自然语言或语音告诉助手意图，助手会自动读写记录并调用 `scripts/` 下的脚本（非固定口令，表达清楚意图即可）：
 
-### 开始研究（Mac）
+### 日常高频对话示例
+
+- **收集线索**：`“收集一下这个项目 https://github.com/... ，我想看它怎么实现零拷贝的”`
+  → 助手读取来源并记入 [inbox/ideas.md](./inbox/ideas.md)（无法访问时标记未核实），不安装、不运行、不立项、不同步。
+- **立项开始**：`“开始研究这个项目”`
+  → 助手先检查当前是否有 `进行中` 项目及远端更新，协助收敛唯一核心问题与成功标准，确认后自动调用 `scripts/new_project.py` 建项。
+- **跨会话续接**：`“继续研究”` 或 `“接着上次做”`
+  → 助手从 [INDEX.md](./INDEX.md) 定位当前项目并读取项目 `README.md` 接续面板，简短恢复“核心问题 + 上次结果 + 下一步”后直接推进。
+- **切换协作模式**：
+  - `“带我学 / 一步一步讲”` → **教练模式**（新会话默认，每次一步，含目的、动作、预期结果与判据）。
+  - `“你来执行 / 自动完成本阶段”` → **代办模式**（连续完成本阶段已授权的本地工作，遇敏感/系统变更/超范围决策即停）。
+- **本地保存（不推送）**：`“保存进度”` 或 `“今天先到这里”`
+  → 助手更新项目文档与 [INDEX.md](./INDEX.md) 落盘保存，**不执行 Git 提交和远端推送**。
+- **结束并同步到 GitHub**：`“结束并同步”` 或 `“把学习记录同步到 GitHub”`
+  → 助手先整理好本地记录，再调用 `scripts/sync.py finish` 完成检查、提交、推送并核验远端 SHA。
+- **暂停或结项**：`“暂停这个项目”` / `“完成这个项目”`
+  → 助手记录暂停恢复入口，或核验四项完成标准后归档 `retrospective.md` 与 [knowledge/principles.md](./knowledge/principles.md)（默认仅保存本地，不自动推送）。
+
+<details>
+<summary>底层脚本命令参考（由助手自动调用，也可在 project-lab 目录下手动运行）</summary>
 
 ```bash
-# 拉取远端最新记录（仅在工作区干净且可快进时更新分支）
+# 刷新远端并在干净可快进时更新本地分支
 python3 scripts/sync.py start
 
-# 如需初始化新研究项目（仅限小写英文字母、数字和中划线）
+# 初始化新研究项目骨架（仅限小写英文字母、数字和中划线）
 python3 scripts/new_project.py <project-slug>
-```
 
-### 结束并同步（Mac）
+# 查看本地与远端状态
+python3 scripts/sync.py status
 
-```bash
-# 确认已更新项目 README.md（状态、阻塞、下一步）与实验记录后，检查、提交并推送到 GitHub
+# 白名单暂存、敏感扫描、提交、推送并核对远端 SHA
 python3 scripts/sync.py finish --message "docs(<project-slug>): 更新实验结论与下一步计划"
 ```
 
+</details>
+
 > **规则加载说明**：
 > - 本目录已提供 Antigravity 工作区最小规则入口 [AGENTS.md](./AGENTS.md)，引用了 [GUIDELINES.md](./GUIDELINES.md)。直接以 `project-lab` 作为工作区根目录打开时，规则会自动加载。
-> - 若从上级父目录打开会话，Antigravity 不会自动向下扫描子目录规则；此时每次新会话开始请先要求助手读取 `README.md` 和 `GUIDELINES.md`。
+> - 若从上级父目录打开会话，Antigravity 不会自动向下扫描子目录规则；此时每次新会话开始请先说一句“先读 `project-lab` 规则并继续研究”。
 
 ---
 
@@ -38,10 +58,10 @@ python3 scripts/sync.py finish --message "docs(<project-slug>): 更新实验结�
 
 ```text
 project-lab/
-├── README.md                 # 实验室总览、快捷入口、研究流程与同步边界
-├── GUIDELINES.md             # 核心原则、证据分级、安全边界与同步协作规范
+├── README.md                 # 实验室总览、自然语言用法、研究流程与同步边界
+├── GUIDELINES.md             # 核心原则、自然语言意图规约、接续与安全边界
 ├── AGENTS.md                 # Antigravity 最小规则入口（指向 GUIDELINES.md）
-├── INDEX.md                  # 全局项目状态看板（最多一个“进行中”）
+├── INDEX.md                  # 全局项目状态入口（最多一个“进行中”）
 ├── .gitignore                # Git 忽略规则（隔离上游源码、凭据与大型产物）
 ├── docs/
 │   └── sync.md               # Mac / iPhone / 公司电脑多端协作与异常处理指南
@@ -49,7 +69,7 @@ project-lab/
 │   └── ideas.md              # 候选项目收集箱与三项筛选准则（iPhone 优先写入处）
 ├── templates/
 │   └── project/              # 单项目标准模板（由 new_project.py 复制）
-│       ├── README.md         # 项目卡片：唯一核心问题、版本锚点、状态与下一步
+│       ├── README.md         # 项目跨会话接续入口：核心问题、阶段、证据位置与下一步
 │       ├── research.md       # 源码与机制研究：最小运行、数据/控制流、证据表
 │       ├── experiments.md    # 受控实验记录：假设、单变量、命令、结果与证据
 │       ├── retrospective.md  # 总结复盘：机制重述、纠偏、可迁移知识与自测题
@@ -69,10 +89,11 @@ project-lab/
 
 当前采用单主仓库管理多个研究课题，成熟孵化的软件项目后续再独立拆仓。详细多端流程见 [docs/sync.md](./docs/sync.md)。
 
-- **同步到 GitHub 的内容**（仅限已提交并成功推送的文件）：
+- **同步到 GitHub 的内容**（仅在明确发出“结束并同步”指令、提交并成功推送后同步）：
   - 根目录文档、`docs/`、[inbox/ideas.md](./inbox/ideas.md)、[knowledge/principles.md](./knowledge/principles.md)、`templates/`、`scripts/`；
   - `projects/<project-slug>/` 下的研究 Markdown 文档、`lab/` 下的原创最小实验代码、小型测试、锁文件、脱敏配置示例（如 `.env.example`）及必要的 `.gitkeep` 占位文件。
 - **仅保留在本地、不同步的内容**：
+  - 仅执行“保存进度”尚未提交推送的本地修改；
   - `projects/*/upstream/` 下克隆的第三方上游源码仓库；
   - 本地虚拟环境（`.venv/`）、依赖目录、构建缓存；
   - `.env`、密钥、证书、Token 等任何本地凭据；
@@ -85,12 +106,12 @@ project-lab/
 
 同时只深入推进**一个**“进行中”项目，每个项目只回答**一个**核心问题：
 
-1. **收集（Collect）**：在 [inbox/ideas.md](./inbox/ideas.md) 记录候选链接、吸引原因与初步想验证的问题（iPhone 端随时收集，Mac 端通过 `sync.py start` 拉取）。
-2. **筛选（Screen）**：对照三项准则（长期目标相关性、一周内可做最小实验、有明确可验证问题）做取舍；通过后用 `scripts/new_project.py` 建项，并在 [INDEX.md](./INDEX.md) 将唯一当前项目设为 `进行中`。
+1. **收集（Collect）**：在 [inbox/ideas.md](./inbox/ideas.md) 记录候选链接、吸引原因与初步想验证的问题（iPhone 端随时收集，Mac 端在新会话首次写入前自动通过 `sync.py start` 拉取）。
+2. **筛选（Screen）**：对照三项准则（长期目标相关性、一周内可做最小实验、有明确可验证问题）做取舍；通过后由助手调用 `scripts/new_project.py` 建项，并在 [INDEX.md](./INDEX.md) 将唯一当前项目设为 `进行中`。
 3. **复现（Reproduce）**：将上游代码克隆至该项目 `upstream/`，固定 commit SHA 或 tag；在 `lab/` 或受控环境中跑通最小示例，如实记录环境与输出到 `research.md`。
 4. **理解（Understand）**：顺着最小运行入口梳理核心数据流/控制流，定位关键文件路径与符号名，在 `research.md` 证据表中严格区分“来源声称 / 源码确认 / 实验验证 / 尚未确认”。
 5. **实验（Experiment）**：围绕核心问题设计受控实验（固定条件、每次只改一个主要变量），覆盖必要的正常、异常或边界场景，将命令、判据与证据记录到 `experiments.md`。
-6. **总结（Synthesize）**：在 `retrospective.md` 用自己的话重述核心机制、记录认知纠偏与适用边界；将跨项目可复用规律提炼至 [knowledge/principles.md](./knowledge/principles.md)，最后更新 [INDEX.md](./INDEX.md) 状态并执行 `sync.py finish` 同步。
+6. **总结（Synthesize）**：在 `retrospective.md` 用自己的话重述核心机制、记录认知纠偏与适用边界；将跨项目可复用规律提炼至 [knowledge/principles.md](./knowledge/principles.md)，更新 [INDEX.md](./INDEX.md) 状态后按需下达“结束并同步”归档上云。
 
 ---
 
