@@ -1,0 +1,97 @@
+# =============================================================================
+# project-lab Git 忽略规则
+# 原则：隔离上游源码仓库、敏感信息、虚拟环境与大体积产物；
+#       保留个人实验源码、小型测试、锁文件、研究文档与脱敏配置示例。
+# =============================================================================
+
+# 1. 上游源码目录（上游仓库保留自身 Git 历史，不纳入外层仓库；仅保留目录占位文件）
+projects/*/upstream/*
+!projects/*/upstream/.gitkeep
+templates/project/upstream/*
+!templates/project/upstream/.gitkeep
+
+# 2. 密钥、凭证、证书与本地环境变量（保留脱敏示例文件）
+.env
+.env.*
+!.env.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.der
+*.jks
+*.keystore
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+.netrc
+.npmrc
+!.npmrc.example
+.pypirc
+*secret*.json
+*credentials*.json
+
+# 3. Python / Node 虚拟环境、依赖与缓存（不忽略 uv.lock / poetry.lock / package-lock.json 等锁文件）
+.venv/
+venv/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+*.egg-info/
+.eggs/
+node_modules/
+
+# 4. 常见编译与构建产物（避免使用会误伤模板或个人实验源码的宽泛规则）
+build/
+dist/
+target/
+*.o
+*.obj
+*.so
+*.dylib
+*.dll
+
+# 5. 大型实验输出、原始大数据集、模型权重与大型仿真波形（lab 下小型代码与测试正常保留）
+projects/*/lab/output_large/
+projects/*/lab/data_raw/
+*.ckpt
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.h5
+*.hdf5
+*.parquet
+*.sqlite
+*.sqlite3
+*.pcap
+*.pcapng
+*.vcd
+*.fsdb
+*.shm
+*.trn
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.7z
+
+# 6. 操作系统与编辑器本地状态
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
